@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
 import 'api_message.dart';
 import 'token_store.dart';
 
@@ -56,7 +57,7 @@ class UsersApi {
             Uri.parse('$baseUrl/admin/users'),
             headers: {'Authorization': 'Bearer $token'},
           )
-          .timeout(const Duration(seconds: 8));
+          .timeout(apiTimeout);
       if (response.statusCode != 200) {
         throw UsersApiException(apiMessage(response));
       }

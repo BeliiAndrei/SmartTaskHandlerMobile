@@ -11,13 +11,22 @@ dotnet run
 ```
 
 Atât. Pachetele NuGet se restaurează automat, iar `app.db` (SQLite) și
-folderul `uploads/` se creează automat la prima pornire. Cerință: .NET SDK 9
-(`dotnet --version`).
+folderul `uploads/` se creează automat la prima pornire. Cerință: .NET SDK 10
+(`dotnet --version`). `RollForward=LatestMajor` în `.csproj` permite rularea și
+pe un runtime mai nou (de ex. .NET 11) când runtime-ul 10 nu e instalat.
 
-- Env: `PORT` (implicit 8080), `JWT_SECRET` (implicit `dev-secret-change-me`).
-  `PORT` câștigă întotdeauna — URL-ul e forțat din cod (`app.Run(...)` în
-  `Program.cs`), deci `ASPNETCORE_URLS` sau `launchSettings.json` nu îl pot
+- Env: `PORT` / `WEBSITES_PORT` / `ASPNETCORE_HTTP_PORTS` (implicit 8080),
+  `JWT_SECRET` (implicit `dev-secret-change-me`), `DATA_DIR`, `ADMIN_EMAILS`.
+  Portul din env câștigă întotdeauna — URL-ul e forțat din cod (`app.Run(...)`
+  în `Program.cs`), deci `ASPNETCORE_URLS` sau `launchSettings.json` nu îl pot
   suprascrie.
+- `DATA_DIR` mută `app.db` și `uploads/` în acel folder (implicit: folderul de
+  lucru). Necesar la hosting, unde doar un anumit cale supraviețuiește
+  repornirii — vezi `../DEPLOY_AZURE.md`.
+- `ADMIN_EMAILS` (listă separată prin virgulă) promovează conturile
+  respective la rolul `administrator` la fiecare pornire. Contul trebuie să
+  existe deja (`/auth/register` creează mereu `user`); altfel linia e ignorată.
+  Înlocuiește `UPDATE users SET role=...` acolo unde nu ai consolă.
 - Upload-urile sunt limitate la 5 MB per fișier (`POST /files` răspunde 400
   `VALIDATION_ERROR` peste limită). Setările implicite — CORS deschis,
   secretul JWT de dev, limita de 5 MB — sunt pentru laborator, nu pentru

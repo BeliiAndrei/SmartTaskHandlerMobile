@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../models/warehouse_task.dart';
+import 'api_config.dart';
 import 'api_message.dart';
 import 'result.dart';
 import 'token_store.dart';
@@ -22,7 +23,7 @@ class HttpWarehouseTaskRepository extends WarehouseTaskRepository {
   final TokenStore tokens;
   final void Function() onUnauthorized;
   final http.Client _client;
-  static const _timeout = Duration(seconds: 8);
+  Duration get _timeout => apiTimeout;
 
   Future<Result<T>> _send<T>(
     String method,

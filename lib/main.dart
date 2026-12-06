@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:provider/provider.dart';
 
+import 'data/api_config.dart';
 import 'data/auth_api.dart';
 import 'data/cached_warehouse_task_repository.dart';
 import 'data/http_warehouse_task_repository.dart';
@@ -23,21 +23,13 @@ import 'state/admin_users_providers.dart';
 import 'widgets/favorites_scope.dart';
 import 'widgets/unsellable_scope.dart';
 
+// api_config.dart owns the backend address and timeouts; re-exported so
+// `import 'main.dart'` keeps seeing them where it did before.
+export 'data/api_config.dart' show apiBaseUrl, apiTimeout, configuredApiBaseUrl;
+
 final defaultFavoriteStore = FavoriteStore(FavoriteRepository());
 final defaultUnsellableStore = UnsellableStore(UnsellableRepository());
 
-const configuredApiBaseUrl = String.fromEnvironment('API_BASE_URL');
-
-String get apiBaseUrl {
-  if (configuredApiBaseUrl.isNotEmpty) {
-    return configuredApiBaseUrl.replaceFirst(RegExp(r'/$'), '');
-  }
-  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-    // Android's 10.0.2.2 alias routes from the emulator to the host machine.
-    return 'http://10.0.2.2:8080';
-  }
-  return 'http://localhost:8080';
-}
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

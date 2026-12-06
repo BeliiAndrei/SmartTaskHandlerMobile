@@ -1,11 +1,30 @@
 // PAM backend template - .NET (Minimal API) port.
 //
 // Start:  dotnet run
-// Env:    PORT (default 8080), JWT_SECRET (default dev-secret-change-me)
+// Env:    PORT / WEBSITES_PORT / ASPNETCORE_HTTP_PORTS (default 8080),
+//         JWT_SECRET (default dev-secret-change-me),
+//         DATA_DIR    - folder for app.db + uploads/ (default: working dir),
+//         ADMIN_EMAILS - comma-separated emails promoted to 'administrator'.
 
 using PamBackend;
 
-var port = Environment.GetEnvironmentVariable("PORT") ?? "8080";
+// Azure App Service (Linux) injects the internal port as PORT or WEBSITES_PORT;
+// other hosts use ASPNETCORE_HTTP_PORTS. Locally nothing is set -> 8080.
+static string? FirstEnv(params string[] names) => names
+    .Select(Environment.GetEnvironmentVariable)
+    .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+
+var port = FirstEnv("PORT", "WEBSITES_PORT", "ASPNETCORE_HTTP_PORTS") ?? "8080";
+
+// On Azure only /home survives a restart or a redeploy, so the SQLite file and
+// the uploaded bytes must live there (DATA_DIR=/home/data). Locally the
+// variable is unset and both stay next to the sources, as before.
+var dataDir = Environment.GetEnvironmentVariable("DATA_DIR");
+if (!string.IsNullOrWhiteSpace(dataDir)) Directory.CreateDirectory(dataDir);
+var dbPath = string.IsNullOrWhiteSpace(dataDir)
+    ? "app.db" : Path.Combine(dataDir, "app.db");
+var uploadsPath = string.IsNullOrWhiteSpace(dataDir)
+    ? "uploads" : Path.Combine(dataDir, "uploads");
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,8 +43,14 @@ app.Use(Errors.HandleExceptions); // must be first, so it wraps everything
 app.UseCors();
 // No UseHttpsRedirection() on purpose: plain HTTP for local lab use.
 
-Db.Init("app.db");          // creates app.db + schema on first start
-Files.InitStorage("uploads"); // creates uploads/ on first start
+Db.Init(dbPath);            // creates app.db + schema on first start
+Files.InitStorage(uploadsPath); // creates uploads/ on first start
+
+// Registration always creates a 'user'. On a cloud host there is no shell to
+// run UPDATE against the database, so the admin accounts are named by env
+// instead: every email listed in ADMIN_EMAILS is promoted on each start (the
+// account still has to be registered through /auth/register first).
+Db.PromoteAdmins(Environment.GetEnvironmentVariable("ADMIN_EMAILS"));
 
 app.MapGet("/health", () => Results.Json(new { status = "ok" }));
 app.MapPost("/auth/register", Auth.Register);

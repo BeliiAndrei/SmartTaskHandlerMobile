@@ -111,6 +111,28 @@ public static class Db
     }
 
     /// <summary>
+    /// Promotes the listed emails to the 'administrator' role. Accepts a
+    /// comma- or semicolon-separated list (the ADMIN_EMAILS env variable) and
+    /// ignores emails that are not registered yet - register the account, then
+    /// restart the app and the role is applied.
+    /// </summary>
+    public static void PromoteAdmins(string? emails)
+    {
+        if (string.IsNullOrWhiteSpace(emails)) return;
+
+        using var conn = Open();
+        foreach (var raw in emails.Split([',', ';'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            var email = raw.Trim();
+            if (email.Length == 0) continue;
+            using var cmd = conn.Cmd(
+                "UPDATE users SET role = 'administrator' WHERE email = $email",
+                ("$email", email));
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
     /// Opens a connection for one request. Always wrap it in `using` -
     /// Microsoft.Data.Sqlite pools connections, so this is cheap.
     /// </summary>

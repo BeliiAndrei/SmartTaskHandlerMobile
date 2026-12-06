@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import 'api_config.dart';
 import 'api_message.dart';
 import 'result.dart';
 import 'token_store.dart';
@@ -25,7 +26,7 @@ class AuthApi {
   String? get profileEmail => _profileEmail;
   int? get profileId => _profileId;
 
-  static const _timeout = Duration(seconds: 8);
+  Duration get _timeout => apiTimeout;
 
   Future<Result<void>> register(String email, String password, String name) =>
       _post('/auth/register', {

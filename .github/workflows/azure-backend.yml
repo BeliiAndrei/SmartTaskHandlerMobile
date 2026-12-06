@@ -1,0 +1,54 @@
+# Deploys server/ (the .NET backend) to an Azure App Service Web App.
+#
+# One-time setup:
+#   1. Create the Web App (see DEPLOY_AZURE.md).
+#   2. In the Azure portal: Web App -> Overview -> "Download publish profile".
+#   3. In GitHub: Settings -> Secrets and variables -> Actions -> New secret
+#      named AZURE_WEBAPP_PUBLISH_PROFILE, with the whole file as the value.
+#   4. Put the Web App's name in AZURE_WEBAPP_NAME below.
+#
+# The Flutter app is NOT built here: only the backend is deployed.
+
+name: Deploy backend to Azure
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/azure-backend.yml'
+  workflow_dispatch: # also runnable by hand from the Actions tab
+
+env:
+  AZURE_WEBAPP_NAME: pam-sth-belii # the Web App created in Azure
+  DOTNET_VERSION: '10.0.x'
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Publish
+        run: dotnet publish server/PamBackend.csproj -c Release -o publish
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ env.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish
+
+      - name: Smoke-check /health
+        run: |
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS "https://${{ env.AZURE_WEBAPP_NAME }}.azurewebsites.net/health"; then
+              echo && echo "backend is up" && exit 0
+            fi
+            echo "not ready yet, retrying in 15s..." && sleep 15
+          done
+          echo "::error::/health did not answer after the deployment" && exit 1
