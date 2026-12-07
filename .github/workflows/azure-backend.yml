@@ -1,11 +1,11 @@
 # Deploys server/ (the .NET backend) to an Azure App Service Web App.
 #
-# One-time setup:
-#   1. Create the Web App (see DEPLOY_AZURE.md).
-#   2. In the Azure portal: Web App -> Overview -> "Download publish profile".
-#   3. In GitHub: Settings -> Secrets and variables -> Actions -> New secret
-#      named AZURE_WEBAPP_PUBLISH_PROFILE, with the whole file as the value.
-#   4. Put the Web App's name in AZURE_WEBAPP_NAME below.
+# Authentication uses GitHub OIDC, so no publish profile or long-lived secret
+# is stored in GitHub. The Azure federated identity is restricted to main and
+# has Contributor access only to the pam-smarttask-rg resource group.
+# Set these repository variables in GitHub -> Settings -> Secrets and variables
+# -> Actions -> Variables: AZURE_CLIENT_ID, AZURE_TENANT_ID,
+# AZURE_SUBSCRIPTION_ID.
 #
 # The Flutter app is NOT built here: only the backend is deployed.
 
@@ -20,8 +20,13 @@ on:
   workflow_dispatch: # also runnable by hand from the Actions tab
 
 env:
-  AZURE_WEBAPP_NAME: pam-sth-belii # the Web App created in Azure
+  AZURE_WEBAPP_NAME: pam-sth-belii-20261206 # the Web App created in Azure
+  AZURE_RESOURCE_GROUP: pam-smarttask-rg
   DOTNET_VERSION: '10.0.x'
+
+permissions:
+  contents: read
+  id-token: write
 
 jobs:
   deploy:
@@ -36,12 +41,24 @@ jobs:
       - name: Publish
         run: dotnet publish server/PamBackend.csproj -c Release -o publish
 
-      - name: Deploy to Azure Web App
-        uses: azure/webapps-deploy@v3
+      - name: Sign in to Azure with OIDC
+        uses: azure/login@v2
         with:
-          app-name: ${{ env.AZURE_WEBAPP_NAME }}
-          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
-          package: publish
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Package backend
+        run: cd publish && zip -r ../backend.zip .
+
+      - name: Deploy to Azure Web App
+        run: >-
+          az webapp deploy
+          --resource-group "${{ env.AZURE_RESOURCE_GROUP }}"
+          --name "${{ env.AZURE_WEBAPP_NAME }}"
+          --src-path backend.zip
+          --type zip
+          --output none
 
       - name: Smoke-check /health
         run: |

@@ -83,6 +83,9 @@ tasks.MapPost("/{id:long}/qr-confirmation", WarehouseTasks.ConfirmDestination);
 
 app.MapGet("/profile", Auth.Profile).AddEndpointFilter(Auth.RequireAuth);
 app.MapGet("/admin/users", Auth.ListOtherUsers).AddEndpointFilter(Auth.RequireAuth);
+app.MapGet("/admin/tasks", AdminTasks.List)
+    .AddEndpointFilter(Auth.RequireAuth)
+    .AddEndpointFilter(Auth.RequireAdministrator);
 
 app.MapPost("/files", Files.Upload).AddEndpointFilter(Auth.RequireAuth);
 app.MapGet("/files/{id:long}", Files.Download); // public on purpose (images by URL)

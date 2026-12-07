@@ -131,6 +131,15 @@ class _ProfilePageState extends State<ProfilePage> {
               label: const Text('Зарегистрированные пользователи'),
             ),
           ),
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 52,
+            child: FilledButton.icon(
+              onPressed: () => context.push('/admin/tasks'),
+              icon: const Icon(Icons.assignment_outlined),
+              label: const Text('Все задачи пользователей'),
+            ),
+          ),
         ],
         const SizedBox(height: 24),
         SizedBox(

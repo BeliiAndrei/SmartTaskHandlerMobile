@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'models/session_model.dart';
 import 'data/auth_api.dart';
 import 'screens/admin_users_screen.dart';
+import 'screens/admin_tasks_screen.dart';
 import 'state/auth_cubit.dart';
 
 import 'screens/auth_screen.dart';
@@ -58,6 +59,10 @@ GoRouter createRouter({String initialLocation = '/login'}) => GoRouter(
     GoRoute(
       path: '/admin/users',
       builder: (context, state) => const AdminUsersPage(),
+    ),
+    GoRoute(
+      path: '/admin/tasks',
+      builder: (context, state) => const AdminTasksPage(),
     ),
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>

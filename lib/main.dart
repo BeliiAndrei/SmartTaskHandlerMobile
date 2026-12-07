@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' as riverpod;
 import 'package:provider/provider.dart';
 
 import 'data/api_config.dart';
+import 'data/admin_tasks_api.dart';
 import 'data/auth_api.dart';
 import 'data/cached_warehouse_task_repository.dart';
 import 'data/http_warehouse_task_repository.dart';
@@ -20,6 +21,7 @@ import 'services/favorite_store.dart';
 import 'services/unsellable_repository.dart';
 import 'services/unsellable_store.dart';
 import 'state/admin_users_providers.dart';
+import 'state/admin_tasks_providers.dart';
 import 'widgets/favorites_scope.dart';
 import 'widgets/unsellable_scope.dart';
 
@@ -29,7 +31,6 @@ export 'data/api_config.dart' show apiBaseUrl, apiTimeout, configuredApiBaseUrl;
 
 final defaultFavoriteStore = FavoriteStore(FavoriteRepository());
 final defaultUnsellableStore = UnsellableStore(UnsellableRepository());
-
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -101,6 +102,7 @@ class SmartTaskHandlerApp extends StatelessWidget {
     this.sessionModel,
     this.taskModel,
     this.usersApi,
+    this.adminTasksApi,
   });
 
   final WarehouseTaskRepository? taskRepository;
@@ -110,6 +112,7 @@ class SmartTaskHandlerApp extends StatelessWidget {
   final SessionModel? sessionModel;
   final TaskModel? taskModel;
   final UsersApi? usersApi;
+  final AdminTasksApi? adminTasksApi;
 
   @override
   Widget build(BuildContext context) {
@@ -131,6 +134,9 @@ class SmartTaskHandlerApp extends StatelessWidget {
       overrides: [
         usersApiProvider.overrideWithValue(
           usersApi ?? UsersApi(auth.baseUrl, auth.tokens),
+        ),
+        adminTasksApiProvider.overrideWithValue(
+          adminTasksApi ?? AdminTasksApi(auth.baseUrl, auth.tokens),
         ),
       ],
       child: MultiProvider(

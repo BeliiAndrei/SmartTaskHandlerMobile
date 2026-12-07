@@ -148,6 +148,20 @@ public static class Auth
         return await next(context);
     }
 
+    /// <summary>Endpoint filter: the authenticated user must be an administrator.</summary>
+    public static async ValueTask<object?> RequireAdministrator(
+        EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        var userId = CurrentUserId(context.HttpContext);
+        using var conn = Db.Open();
+        using var roleCommand = conn.Cmd(
+            "SELECT role FROM users WHERE id = $id", ("$id", userId));
+        var role = roleCommand.ExecuteScalar() as string;
+        if (role is null) return Errors.Unauthorized();
+        if (role != "administrator") return Errors.Forbidden();
+        return await next(context);
+    }
+
     /// <summary>The id of the logged-in user. Only valid behind <see cref="RequireAuth"/>.</summary>
     public static long CurrentUserId(HttpContext context) => (long)context.Items["userId"]!;
 
