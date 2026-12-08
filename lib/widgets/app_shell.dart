@@ -25,7 +25,7 @@ class AppShell extends StatelessWidget {
           const NavigationDestination(
             icon: Icon(Icons.star_border_rounded),
             selectedIcon: Icon(Icons.star_rounded),
-            label: 'Избранное',
+            label: 'Избран.',
           ),
           const NavigationDestination(
             icon: Icon(Icons.report_problem_outlined),
